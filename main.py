@@ -1,8 +1,6 @@
+from config import *
 from enum import StrEnum
-import os
-from pathlib import Path
 import sys
-
 from google import genai
 from google.genai import types
 from langchain_core.prompts import ChatPromptTemplate
@@ -10,21 +8,13 @@ from langchain_core.tools import tool
 from pgvector import Vector
 import psycopg
 from pgvector.psycopg import register_vector
-from langchain_google_genai import ChatGoogleGenerativeAI
+
 from langchain.agents import create_agent
 
 from dotenv import load_dotenv
 
-
 load_dotenv()
 
-BASE_DIR = Path(__file__).resolve().parent
-
-EMBEDDING_MODEL = "gemini-embedding-001"
-DIMENSIONS = 768
-CHAT_MODEL = "gemini-3.5-flash-lite"
-
-DATABASE_URL = os.environ["DATABASE_URL"]
 
 SYSTEM_PROMPT = """Ты ассистент поддержки SaaS-сервиса. Отвечай кратко на русском.
 Факты о сервисе бери только из найденных фрагментов базы знаний.
@@ -42,14 +32,13 @@ class EmbeddingTaskType(StrEnum):
 
 
 def embed(texts: list[str], task_type: EmbeddingTaskType) -> list[list[float]]:
-    with genai.Client(api_key=os.environ['GEMINI_API_KEY']) as client:
+    with genai.Client(api_key=os.environ["GEMINI_API_KEY"]) as client:
         response = client.models.embed_content(
             model=EMBEDDING_MODEL,
             contents=texts,
             config=types.EmbedContentConfig(
-                task_type=task_type,
-                output_dimensionality=DIMENSIONS
-            )
+                task_type=task_type, output_dimensionality=DIMENSIONS
+            ),
         )
 
     return [embedding.values for embedding in response.embeddings]
@@ -71,8 +60,7 @@ def index_documents():
         """)
         register_vector(conn)
 
-        vectors = embed(texts=doc_texts,
-                        task_type=EmbeddingTaskType.RETRIEVAL_DOCUMENT)
+        vectors = embed(texts=doc_texts, task_type=EmbeddingTaskType.RETRIEVAL_DOCUMENT)
 
         for path, text, vector in zip(paths, doc_texts, vectors, strict=True):
             conn.execute(
@@ -83,42 +71,26 @@ def index_documents():
                 DO UPDATE SET
                     content = EXCLUDED.content,
                     embedding = EXCLUDED.embedding
-                """, (path.name, text, Vector(vector))
+                """,
+                (path.name, text, Vector(vector)),
             )
-
-
-def search(question: str, top_k: int = 3):
-    with psycopg.connect(DATABASE_URL) as conn:
-        register_vector(conn)
-
-        question_vector = Vector(
-            embed([question], task_type=EmbeddingTaskType.RETRIEVAL_QUERY)[0])
-
-        return conn.execute(
-            """
-            SELECT id, content, embedding <=> %s AS distance
-            FROM chunks
-            ORDER BY distance
-            LIMIT %s
-            """, (question_vector, top_k)
-        ).fetchall()
 
 
 def get_context(question: str):
     chunks = search(question)
-    context = [
-        {"id": id, "content": content} for id, content, _ in chunks
-    ]
+    context = [{"id": id, "content": content} for id, content, _ in chunks]
     return context
 
 
 def answer(question: str, llm: ChatGoogleGenerativeAI) -> str:
     context = get_context(question)
 
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", SYSTEM_PROMPT),
-        ("human", "Контекст: {context}\nВопрос человека: {question}.")
-    ])
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", SYSTEM_PROMPT),
+            ("human", "Контекст: {context}\nВопрос человека: {question}."),
+        ]
+    )
 
     chain = prompt | llm
 
@@ -137,20 +109,12 @@ def main():
         print("Документы проиндексированы")
         return
 
-    llm = ChatGoogleGenerativeAI(
-        model=CHAT_MODEL,
-        api_key=os.environ["GEMINI_API_KEY"],
-        thinking_level="low",
-        timeout=30,
-        max_retries=1,
-    )
-
     if "agent" in sys.argv:
         agent = create_agent(
             model=llm,
             tools=[search_base],
-            system_prompt=SYSTEM_PROMPT +
-            "\nПеред ответом пользователю найди дополнительную информацию через функцию search_base"
+            system_prompt=SYSTEM_PROMPT
+            + "\nПеред ответом пользователю найди дополнительную информацию через функцию search_base",
         )
 
     while True:
@@ -162,9 +126,7 @@ def main():
                 print(content)
                 print("---------------------")
         elif "agent" in sys.argv:
-            result = agent.invoke({"messages": [
-                {"role": "user", "content": question}
-            ]})
+            result = agent.invoke({"messages": [{"role": "user", "content": question}]})
             print(result["messages"][-1].text)
         else:
             response = answer(question, llm)
