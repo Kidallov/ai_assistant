@@ -1,12 +1,12 @@
+from langchain.chat_models import BaseChatModel
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_google_genai import ChatGoogleGenerativeAI
 from sqlalchemy.orm import Session
 
 from app.ai.prompts import SYSTEM_PROMPT
 from app.services.knowledge import get_context
 
 
-def answer(db: Session, question: str, llm: ChatGoogleGenerativeAI) -> str:
+def answer(db: Session, question: str, llm: BaseChatModel) -> str:
     context = get_context(db, question)
 
     prompt = ChatPromptTemplate.from_messages(

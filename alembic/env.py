@@ -32,6 +32,15 @@ target_metadata = Base.metadata
 config.set_main_option("sqlalchemy.url", settings.database_url)
 
 
+def apply_migrations() -> None:
+    options = context.get_x_argument(as_dictionary=True)
+
+    if options.get("bootstrap") == "1":
+        context.execute("CREATE EXTENSION IF NOT EXISTS vector")
+
+    context.run_migrations()
+
+
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
 
@@ -53,7 +62,7 @@ def run_migrations_offline() -> None:
     )
 
     with context.begin_transaction():
-        context.run_migrations()
+        apply_migrations()
 
 
 def run_migrations_online() -> None:
@@ -73,7 +82,7 @@ def run_migrations_online() -> None:
         context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
-            context.run_migrations()
+            apply_migrations()
 
 
 if context.is_offline_mode():

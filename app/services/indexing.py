@@ -3,43 +3,60 @@ from app.db.session import SessionLocal
 from collections import Counter
 from app.repositories.chunks import (
     get_existing_documents,
+    rename_chunk,
     upsert_chunks,
 )
 from app.settings import BASE_DIR
 
 
 def index_documents() -> int:
-    documents = []
+
     docs_dir = BASE_DIR / "data" / "docs"
-    paths = sorted(docs_dir.glob("*"))
+
+    if not docs_dir.is_dir():
+        raise FileNotFoundError(docs_dir)
+
+    current = {
+        path.name: path.read_text(encoding="utf-8")
+        for path in sorted(docs_dir.glob("*.md"))
+        if path.is_file()
+    }
 
     with SessionLocal() as db:
         existing = get_existing_documents(db)
 
-    for path in paths:
-        content = path.read_text()
+    pending, renamed, missing = plan_changes(existing, current)
 
-        if existing.get(path.name) == content:
-            continue
+    if missing:
+        print("Missing files:", sorted(missing))
 
-        documents.append({"source": path.name, "content": content})
-
-    if not documents:
+    if not pending and not renamed:
         return 0
 
-    embeddings = embed(
-        [doc["content"] for doc in documents],
-        task_type=EmbeddingTaskType.RETRIEVAL_DOCUMENT,
-    )
+    documents = []
 
-    for doc, embedding in zip(documents, embeddings, strict=True):
-        doc["embedding"] = embedding
+    if pending:
+        embeddings = embed(
+            [current[name] for name in pending],
+            task_type=EmbeddingTaskType.RETRIEVAL_DOCUMENT,
+        )
 
-    with SessionLocal() as db:
+        documents = [
+            {
+                "source": name,
+                "content": current[name],
+                "embedding": vector,
+            }
+            for name, vector in zip(pending, embeddings, strict=True)
+        ]
+
+    with SessionLocal.begin() as db:
+        for old_name, new_name in renamed.items():
+            rename_chunk(db, old_name, new_name)
+
         upsert_chunks(db, documents)
-        db.commit()
 
-    return len(documents)
+    return len(documents) + len(renamed)
 
 
 def plan_changes(
@@ -72,5 +89,4 @@ def plan_changes(
     added.difference_update(renamed.values())
     removed.difference_update(renamed)
 
-    # Возвращает че то ??
     return sorted(added | modified), renamed, removed

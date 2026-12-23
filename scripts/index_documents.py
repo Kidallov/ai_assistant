@@ -5,9 +5,9 @@ def main() -> None:
     count = index_documents()
 
     if count:
-        print(f"Indexed documents: {count}")
+        print(f"Updated records: {count}")
     else:
-        print("All documents are up to date.")
+        print("No records changed.")
 
 
 if __name__ == "__main__":

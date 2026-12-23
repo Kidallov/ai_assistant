@@ -1,7 +1,6 @@
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from app.db.models import Chunk
-from app.db.session import get_db
 from sqlalchemy.orm import Session
 
 
