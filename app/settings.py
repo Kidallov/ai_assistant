@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     chunk_size: int = 850
     chunk_overlap: int = 75
     max_distance: float = 0.25
+    billing_id: str = "demo-billing-1"
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env", case_sensitive=False, extra="ignore"

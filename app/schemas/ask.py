@@ -2,6 +2,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, StringConstraints, Field
 
+from app.ai.workflow import Category
+
 
 class BaseModelRequest(BaseModel):
     question: Annotated[
@@ -44,3 +46,8 @@ class AgentDraft(BaseModel):
 class AgentResponse(BaseModel):
     answer: str
     ticket_id: int | None = None
+
+
+class WorkflowResponse(BaseModel):
+    category: Category
+    answer: str

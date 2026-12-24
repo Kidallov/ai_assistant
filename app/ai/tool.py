@@ -4,6 +4,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import StringConstraints
 from app.db.session import SessionLocal
 from app.repositories.support_tickets import save_ticket
+from app.services.billing import read_subscription, read_payment
 from app.services.knowledge import get_context
 
 TicketDescription = Annotated[
@@ -14,6 +15,18 @@ TicketDescription = Annotated[
         max_length=400,
     ),
 ]
+
+
+@tool
+def get_subscription():
+    """Возвращает тариф, статус подписки и индентификатор платежного аккаунта"""
+    return read_subscription()
+
+
+@tool
+def get_payment_history(billing_id: str):
+    """Возвращает платежи для billing_account_id из результата get_subscription"""
+    return read_payment(billing_id)
 
 
 @tool

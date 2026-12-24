@@ -3,8 +3,15 @@ from fastapi import APIRouter, Depends
 from langchain_core.language_models import BaseChatModel
 from sqlalchemy.orm import Session
 from app.ai.llm import get_llm
+from app.ai.workflow import build_workflow
 from app.db.session import get_db
-from app.schemas.ask import ChatRequest, ChatResponse, AgentRequest, AgentResponse
+from app.schemas.ask import (
+    ChatRequest,
+    ChatResponse,
+    AgentRequest,
+    AgentResponse,
+    WorkflowResponse,
+)
 from app.services.chat import answer
 from app.services.agent import agent_answer
 
@@ -36,3 +43,15 @@ def ask_agent(
     """Возвращает ответ агента с учетом истории диалога"""
 
     return agent_answer(payload.question, payload.thread_id, llm)
+
+
+@router.post("/workflow")
+def ask_agent_agent(
+    payload: AgentRequest,
+    llm: Annotated[BaseChatModel, Depends(get_llm)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    workflow = build_workflow(db, llm)
+    print(workflow.get_graph().draw_mermaid())
+    result = workflow.invoke({"question": payload.question})
+    return WorkflowResponse(answer=result["answer"], category=result["category"])
