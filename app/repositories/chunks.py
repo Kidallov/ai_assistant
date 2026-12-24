@@ -1,6 +1,6 @@
-from sqlalchemy import select, update
+from sqlalchemy import select, update, delete
 from sqlalchemy.dialects.postgresql import insert
-from app.db.models import Chunk
+from app.db.models import Chunk, Document
 from sqlalchemy.orm import Session
 
 
@@ -11,28 +11,47 @@ def search_chunks(db: Session, vector: list[float], top_k: int = 3):
 
 
 def get_existing_documents(db: Session) -> dict[str, str]:
-    stmt = select(Chunk.source, Chunk.content)
+    stmt = select(Document.source, Document.content)
     return dict(db.execute(stmt).all())
 
 
-def upsert_chunks(db: Session, documents: list[dict]) -> None:
-    if not documents:
+def upsert_chunks(db: Session, source: str, text: str, chunks: list[dict]) -> None:
+
+    # Удаляем пустые файлы
+    if not text.strip():
+        doc_id = select(Document.id).where(Document.source == source).scalar_subquery()
+
+        db.execute(delete(Chunk).where(Chunk.document_id == doc_id))
+
+        db.execute(delete(Document).where(Document.source == source))
+
         return
 
-    stmt = insert(Chunk).values(documents)
+    # Защитная проверка на пустые chunks
+    if not chunks:
+        raise ValueError(f"Для этого элемента не было создано фрагментов {source}")
 
-    stmt = stmt.on_conflict_do_update(
-        index_elements=[Chunk.source],
-        set_={
-            "content": stmt.excluded.content,
-            "embedding": stmt.excluded.embedding,
-        },
+    stmt = insert(Document).values(
+        source=source,
+        content=text,
     )
 
-    db.execute(stmt)
+    stmt = stmt.on_conflict_do_update(
+        index_elements=[Document.source],
+        set_={"content": stmt.excluded.content},
+    ).returning(Document.id)
+
+    document_id = db.execute(stmt).scalar_one()
+
+    db.execute(delete(Chunk).where(Chunk.document_id == document_id))
+
+    db.add_all(Chunk(document_id=document_id, **chunk) for chunk in chunks)
 
 
 def rename_chunk(db: Session, old_source: str, new_source: str) -> None:
-    stmt = update(Chunk).where(Chunk.source == old_source).values(source=new_source)
+
+    stmt = (
+        update(Document).where(Document.source == old_source).values(source=new_source)
+    )
 
     db.execute(stmt)

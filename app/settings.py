@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 768
     database_url: str
     sql_echo: bool = False
+    chunk_size: int = 850
+    chunk_overlap: int = 75
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env", case_sensitive=False, extra="ignore"
