@@ -1,7 +1,7 @@
 import argparse
 from app.ai.llm import get_llm
 from app.services.chat import answer
-from app.services.agent import build_agent
+from app.services.agent import agent_answer
 from app.services.knowledge import search
 from app.db.session import SessionLocal
 from scripts.index_documents import main as run_indexing
@@ -54,12 +54,11 @@ def main() -> None:
     llm = get_llm()
 
     if mode == "agent":
-        agent = build_agent(llm)
+        # Один диалог на каждый CLI-процесс с хранением данных в оперативной памяти.
+        thread_id = 1
 
         for question in questions():
-            result = agent.invoke({"messages": [{"role": "user", "content": question}]})
-
-            print(result["messages"][-1].text)
+            print(agent_answer(question, thread_id, llm))
 
         return
 

@@ -3,7 +3,7 @@ from typing import Annotated
 from pydantic import BaseModel, StringConstraints
 
 
-class ChatRequest(BaseModel):
+class BaseModelRequest(BaseModel):
     question: Annotated[
         str,
         StringConstraints(
@@ -11,6 +11,14 @@ class ChatRequest(BaseModel):
             min_length=1,
         ),
     ]
+
+
+class ChatRequest(BaseModelRequest):
+    pass
+
+
+class AgentRequest(BaseModelRequest):
+    thread_id: int
 
 
 class ChatResponse(BaseModel):

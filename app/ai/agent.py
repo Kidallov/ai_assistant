@@ -1,4 +1,4 @@
-from langchain.chat_models import BaseChatModel
+from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.memory import InMemorySaver
 from langchain.agents import create_agent
 
@@ -13,4 +13,5 @@ def build_agent(llm: BaseChatModel):
         model=llm,
         tools=[search_base],
         system_prompt=AGENT_PROMPT,
+        checkpointer=memory_saver,
     )
