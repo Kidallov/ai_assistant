@@ -2,11 +2,17 @@ from sqlalchemy import select, update, delete
 from sqlalchemy.dialects.postgresql import insert
 from app.db.models import Chunk, Document
 from sqlalchemy.orm import Session
+from app.settings import settings
 
 
 def search_chunks(db: Session, vector: list[float], top_k: int = 3):
     distance = Chunk.embedding.cosine_distance(vector)
-    stmt = select(Chunk.id, Chunk.content, distance).order_by(distance).limit(top_k)
+    stmt = (
+        select(Chunk.id, Chunk.content, distance)
+        .where(distance <= settings.max_distance)
+        .order_by(distance)
+        .limit(top_k)
+    )
     return db.execute(stmt).all()
 
 
