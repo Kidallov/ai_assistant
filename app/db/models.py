@@ -1,5 +1,5 @@
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Text, ForeignKey, UniqueConstraint, CheckConstraint
+from sqlalchemy import Text, ForeignKey, UniqueConstraint, CheckConstraint, Index
 from sqlalchemy.orm import Mapped, mapped_column, DeclarativeBase
 from app.settings import settings
 
@@ -20,6 +20,13 @@ class Chunk(Base):
     __tablename__ = "chunks"
 
     __table_args__ = (
+        # Создание индекса для более быстрого векторного поиска
+        Index(
+            "ix_chunks_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
         # Unique (document_id, chunk_index)
         UniqueConstraint("document_id", "chunk_index", name="uq_chunk_document_index"),
         # chunk_index must >= 0
