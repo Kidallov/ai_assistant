@@ -3,6 +3,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from sqlalchemy.orm import Session
 
 from app.ai.prompts import SYSTEM_PROMPT
+from app.schemas.ask import ChatResponse
 from app.services.knowledge import get_context
 
 
@@ -10,7 +11,11 @@ def answer(db: Session, question: str, llm: BaseChatModel) -> str:
     context = get_context(db, question)
 
     if not context:
-        return "В базе нет данной информации"
+        return ChatResponse(
+            answer="В базе нет данной информации",
+            source_ids=[],
+            needs_human_support=True,
+        )
 
     prompt = ChatPromptTemplate.from_messages(
         [
@@ -19,6 +24,9 @@ def answer(db: Session, question: str, llm: BaseChatModel) -> str:
         ]
     )
 
+    # Заставляем модель вернуть ответ по строгой схеме
+    llm = llm.with_structured_output(ChatResponse)
+
     chain = prompt | llm
 
-    return chain.invoke({"context": context, "question": question}).text
+    return chain.invoke({"context": context, "question": question})

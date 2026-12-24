@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     sql_echo: bool = False
     chunk_size: int = 850
     chunk_overlap: int = 75
-    max_distance: float = 0.45
+    max_distance: float = 0.25
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env", case_sensitive=False, extra="ignore"

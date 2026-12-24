@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, StringConstraints, Field
 
 
 class BaseModelRequest(BaseModel):
@@ -23,3 +23,5 @@ class AgentRequest(BaseModelRequest):
 
 class ChatResponse(BaseModel):
     answer: str
+    source_ids: list[int] = Field(description="ID используемых документов")
+    needs_human_support: bool = Field(description="Требуется ли помощь поддержки")
