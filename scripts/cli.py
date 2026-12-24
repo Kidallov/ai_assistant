@@ -58,13 +58,15 @@ def main() -> None:
         thread_id = 1
 
         for question in questions():
-            print(agent_answer(question, thread_id, llm))
+            result = agent_answer(question, thread_id, llm)
+            print(result.answer)
 
         return
 
     for question in questions():
         with SessionLocal() as db:
-            print(answer(db, question, llm))
+            result = answer(db, question, llm)
+            print(result.answer)
 
 
 if __name__ == "__main__":

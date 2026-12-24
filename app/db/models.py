@@ -42,3 +42,22 @@ class Chunk(Base):
     embedding: Mapped[list[float]] = mapped_column(
         Vector(settings.embedding_dimensions)
     )
+
+
+class SupportTicket(Base):
+    __tablename__ = "support_ticket"
+
+    __table_args__ = (
+        CheckConstraint(
+            "thread_id > 0",
+            name="ck_support_ticket_thread_id_positive",
+        ),
+        CheckConstraint(
+            "char_length(btrim(description)) BETWEEN 1 AND 400",
+            name="ck_support_ticket_description_length",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    thread_id: Mapped[int]
+    description: Mapped[str]

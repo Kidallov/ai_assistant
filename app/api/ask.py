@@ -4,7 +4,7 @@ from langchain_core.language_models import BaseChatModel
 from sqlalchemy.orm import Session
 from app.ai.llm import get_llm
 from app.db.session import get_db
-from app.schemas.ask import ChatRequest, ChatResponse, AgentRequest
+from app.schemas.ask import ChatRequest, ChatResponse, AgentRequest, AgentResponse
 from app.services.chat import answer
 from app.services.agent import agent_answer
 
@@ -32,7 +32,7 @@ def ask(
 def ask_agent(
     payload: AgentRequest,
     llm: Annotated[BaseChatModel, Depends(get_llm)],
-) -> ChatResponse:
-    """Ищет документы векторным поиском по запросу пользователя"""
+) -> AgentResponse:
+    """Возвращает ответ агента с учетом истории диалога"""
 
-    return ChatResponse(answer=agent_answer(payload.question, payload.thread_id, llm))
+    return agent_answer(payload.question, payload.thread_id, llm)
