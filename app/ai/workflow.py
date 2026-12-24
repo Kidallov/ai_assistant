@@ -4,12 +4,14 @@ from langchain.chat_models import BaseChatModel
 from langgraph.graph.state import START, END, StateGraph
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from langfuse.langchain import CallbackHandler
 
 from app.ai.prompts import ANSWER_AGENT_PROMPT, CLASSIFY_PROMPT, NO_ANSWER
 from app.services.billing import read_subscription, read_payment
 from app.services.knowledge import get_context
 
 Category = Literal["knowledge", "billing"]
+langfuse_handler = CallbackHandler()
 
 
 class WorkflowState(TypedDict):
@@ -27,7 +29,11 @@ def build_workflow(db: Session, llm: BaseChatModel):
     def classifier(state: WorkflowState) -> dict:
         structured_llm = llm.with_structured_output(RequestCategory)
         result: RequestCategory = structured_llm.invoke(
-            [("system", CLASSIFY_PROMPT), ("human", state["question"])]
+            [
+                ("system", CLASSIFY_PROMPT),
+                ("human", state["question"]),
+            ],
+            config={"callbacks": [langfuse_handler]},
         )
         print("classifier ->", result.category)
         return {"category": result.category}
